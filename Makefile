@@ -28,3 +28,6 @@ serve:
 	python -m serving.api.server
 test: setup
 	python -m pytest -q
+.PHONY: live
+live: start
+	python -m streaming.spark.live

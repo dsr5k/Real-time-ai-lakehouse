@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from warehouse.publish import snapshot
@@ -15,8 +16,12 @@ class Handler(BaseHTTPRequestHandler):
             mime = "text/html"
             body = Path("serving/dashboards/index.html").read_text()
         elif self.path == "/metrics":
-            mime = "text/plain"
+            mime = "text/plain; version=0.0.4"
             body = f"ride_demand {report['demand']}\n"
+            updated = datetime.fromisoformat(report["updated"]).timestamp()
+            body += f"ride_snapshot_timestamp_seconds {updated}\n"
+            for row in report["cities"]:
+                body += f'ride_cancellations{{city="{row["city"]}"}} {row["cancellations"]}\n'
         elif self.path in ("/health", "/api/rides"):
             body = json.dumps(
                 report if self.path == "/api/rides" else {"updated": report["updated"]}

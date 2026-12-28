@@ -44,7 +44,7 @@ def session():
     )
 
 
-def refresh(spark):
+def ingest(spark, live=False):
     source = (
         spark.readStream.format("kafka")
         .option("kafka.bootstrap.servers", BROKER)
@@ -55,12 +55,17 @@ def refresh(spark):
             "topic", "partition", "offset", "timestamp", "CAST(value AS STRING) raw"
         )
     )
-    query = (
+    trigger = {"processingTime": "10 seconds"} if live else {"availableNow": True}
+    return (
         source.writeStream.format("delta")
         .option("checkpointLocation", str(ROOT / "checkpoint"))
-        .trigger(availableNow=True)
+        .trigger(**trigger)
         .start(str(ROOT / "bronze"))
     )
+
+
+def refresh(spark):
+    query = ingest(spark)
     query.awaitTermination()
     print(
         json.dumps(
@@ -69,6 +74,10 @@ def refresh(spark):
         flush=True,
     )
 
+    rebuild(spark)
+
+
+def rebuild(spark):
     def read(name):
         return spark.read.format("delta").load(str(ROOT / name))
 

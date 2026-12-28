@@ -19,6 +19,7 @@ def smoke():
             assert json.loads(fetch("api/rides")) == snapshot()
             assert b"Ride operations" in fetch("")
             assert b"ride_demand" in fetch("metrics")
+            assert b"ride_snapshot_timestamp_seconds" in fetch("metrics")
             assert json.loads(fetch("health"))["updated"]
         finally:
             server.shutdown()

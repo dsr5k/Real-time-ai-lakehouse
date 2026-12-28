@@ -45,6 +45,24 @@ def ask(question, model=None):
     )
     if not facts and not context["references"]:
         return {"answer": "Insufficient evidence."}
+    if facts:
+        labels = {
+            "demand": "requests",
+            "revenue_cents": "fare (paise)",
+            "avg_minutes": "mean completed minutes",
+            "cancellations": "cancellations",
+            "cancellation_pct": "cancelled (%)",
+        }
+        summaries = []
+        for row in facts:
+            measures = ", ".join(
+                f"{labels[field]} {row[field] if row[field] is not None else 'unavailable'}"
+                for field in selected
+            )
+            summaries.append(f"{row['city']} recorded {measures}.")
+        context["answer"] = "All time. " + " ".join(summaries)
+    else:
+        context["answer"] = context["references"][0]["text"]
     if model:
         context["draft"] = model(question, json.dumps(context))
     return context
