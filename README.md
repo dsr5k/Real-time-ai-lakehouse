@@ -59,4 +59,6 @@ Only Kafka and its volume initializer run in Compose. Spark, dbt and serving run
 - [System design](docs/architecture/system.md), [event lifecycle](docs/architecture/data-flow.md) and [AI design](docs/architecture/ai-architecture.md)
 - [Operations, recovery and optional tooling](docs/runbooks/local.md)
 
+Run `make kafka-verify` with other producers idle to publish 12 records, independently consume the new offset ranges twice, and verify keys, contracts, counts and replay. This appends records to the configured topic; use a separate `TOPIC` and `LAKE` for isolation. It uses explicit partition assignment, not a consumer-group rebalance test.
+
 Run `make test` for contract and agent tests. Stop the broker without removing its volume with `docker compose -p ridesdemo stop`.

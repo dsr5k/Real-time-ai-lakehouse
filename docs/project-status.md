@@ -29,3 +29,9 @@ GitHub Actions ran the contract tests and the full replay demo including dbt, HT
 4. **AI.** Local retrieval is lexical and the agent follows deterministic rules. Unsupported questions can match incidental words. The optional HTTPS adapter assumes a compatible chat-completions response. Provider interoperability, citation accuracy and prompt-injection resistance need their own evaluations.
 
 For recovery procedures see the [runbook](runbooks/local.md). For interview framing see the [guide](interview-guide.md).
+
+## Current audit (2026-12-28)
+
+The repository at `b702309` was audited against the master directive. The remote does not advertise `cb76fac` and fetching that abbreviated ref failed; no code was recovered from it. The existing system models final ride outcomes, not the requested versioned lifecycle, reference, and payment events. It lacks event-time watermarks and lifecycle validation; Silver is rebuilt and keeps the first valid record for each ride ID, including conflicting payloads. The dbt layer contains two aggregate models rather than the requested dimensional model. The MCP server exposes two read-only tools; embeddings, governed pipeline triggering, the required tool set and live agent evaluation are not implemented. Airflow, Terraform, security, monitoring, recovery, and scale remain limited as described above. These gaps mean the directive's definition of done is **not met**.
+
+In this audit, `make test` passed 13 tests and `uv pip check` found no incompatibilities. A fresh local single-broker Kafka instance passed `TOPIC=verify-replay .venv/bin/python -m scripts.kafka_verify`: 12 records were read twice from explicit offset ranges, with keys and contracts checked and both partitions observed. This does not test consumer-group rebalancing or multi-broker failover. The verification appends records; run it on an isolated topic. No performance benchmark was performed.
