@@ -56,3 +56,7 @@ docker-data/
 # Temporary
 tmp/
 temp/
+
+.jars/
+.user.yml
+artifacts/
