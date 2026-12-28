@@ -1,0 +1,7 @@
+name: rides
+version: 1.0.0
+profile: rides
+config-version: 2
+models:
+  rides:
+    +materialized: table

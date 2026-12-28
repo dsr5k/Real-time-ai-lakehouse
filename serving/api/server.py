@@ -1,0 +1,40 @@
+import json
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from warehouse.publish import snapshot
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        mime = "application/json"
+        try:
+            report = snapshot()
+        except (OSError, ValueError):
+            return self.send_error(503)
+        if self.path == "/":
+            mime = "text/html"
+            body = Path("serving/dashboards/index.html").read_text()
+        elif self.path == "/metrics":
+            mime = "text/plain; version=0.0.4"
+            body = f"ride_demand {report['demand']}\n"
+            updated = datetime.fromisoformat(report["updated"]).timestamp()
+            body += f"ride_snapshot_timestamp_seconds {updated}\n"
+            for row in report["cities"]:
+                body += f'ride_cancellations{{city="{row["city"]}"}} {row["cancellations"]}\n'
+        elif self.path in ("/health", "/api/rides"):
+            body = json.dumps(
+                report if self.path == "/api/rides" else {"updated": report["updated"]}
+            )
+        else:
+            return self.send_error(404)
+        data = body.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("127.0.0.1", 8080), Handler).serve_forever()
