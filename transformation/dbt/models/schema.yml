@@ -1,0 +1,8 @@
+version: 2
+models:
+  - name: city_metrics
+    columns:
+      - name: city
+        data_tests: [unique, not_null]
+      - name: demand
+        data_tests: [not_null]

@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ride operations</title>
+<style>
+body{background:#10212c;color:#eef5fa;font:17px system-ui;margin:8% auto;padding:0 5%;max-width:980px}
+small,th{color:#75e8c6;letter-spacing:.08em}h1{font-size:clamp(34px,6vw,70px);margin:18px 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+section{overflow:auto}td,th{text-align:right;padding:20px 12px;border-bottom:1px solid #375261}
+th:first-child,td:first-child{text-align:left}p{color:#bbcdd6}
+</style>
+<small>RIDE OPERATIONS / ALL TIME</small>
+<h1 id="title">Loading rides…</h1>
+<section><table><thead><tr><th>City<th>Requests<th>Fare (₹)<th>Cancelled<th>Avg min</thead><tbody></tbody></table></section>
+<p id="stamp"></p>
+<script>
+async function update(){
+ try{
+ const response=await fetch('/api/rides')
+ const report=await response.json()
+ document.querySelector('h1').textContent=report.demand+' ride requests'
+ const body=document.querySelector('tbody')
+ body.replaceChildren()
+ for(const c of report.cities){
+ const row=body.insertRow()
+ for(const v of [c.city,c.demand,(c.revenue_cents/100).toFixed(2),c.cancellation_pct+'%',c.avg_minutes??'—'])row.insertCell().textContent=v
+ }
+ document.querySelector('p').textContent='Completed trips only for duration · Updated '+new Date(report.updated).toLocaleString()
+ }catch{document.querySelector('p').textContent='Refresh failed · Values may be stale'}
+}
+update();setInterval(update,10000)
+</script></html>

@@ -1,0 +1,28 @@
+export LAKE ?= $(CURDIR)/data
+export PYTHONPATH := $(CURDIR)
+export PATH := $(CURDIR)/.venv/bin:$(PATH)
+export SPARK_LOCAL_IP := 127.0.0.1
+export DBT_SEND_ANONYMOUS_USAGE_STATS := false
+export COMPOSE_PROJECT_NAME ?= ridesdemo
+.PHONY: setup start demo refresh analytics serve test
+setup:
+	test -d .venv || uv venv --python 3.12
+	uv pip install -r requirements.lock
+	uv pip check
+	bash scripts/jars.sh
+start: setup
+	docker compose up -d --wait
+demo: start
+	python -m scripts.demo
+	$(MAKE) analytics
+	python -m tests.integration.smoke
+refresh:
+	python -m streaming.spark.pipeline
+	$(MAKE) analytics
+analytics:
+	dbt build --project-dir transformation/dbt --profiles-dir transformation/dbt
+	python -m warehouse.publish
+serve:
+	python -m serving.api.server
+test: setup
+	python -m pytest -q
