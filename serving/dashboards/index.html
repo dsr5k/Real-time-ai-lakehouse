@@ -1,31 +1,84 @@
-<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ride operations</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ride Lakehouse | Operations</title>
 <style>
-body{background:#10212c;color:#eef5fa;font:17px system-ui;margin:8% auto;padding:0 5%;max-width:980px}
-small,th{color:#75e8c6;letter-spacing:.08em}h1{font-size:clamp(34px,6vw,70px);margin:18px 0}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-section{overflow:auto}td,th{text-align:right;padding:20px 12px;border-bottom:1px solid #375261}
-th:first-child,td:first-child{text-align:left}p{color:#bbcdd6}
+:root{color-scheme:dark;--bg:#07111b;--panel:#101f2e;--line:#294153;--ink:#ecf5f8;--muted:#9eb4c1;--mint:#54e4c4;--blue:#64b8ff;--amber:#ffca76}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#163648 0,transparent 37%),var(--bg);color:var(--ink);font:15px system-ui,Arial,sans-serif}main{max-width:1300px;margin:auto;padding:30px 26px 70px}header,.heading,.foot{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.02em}.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--mint),var(--blue));display:grid;place-items:center;color:#06212b}.pill{padding:8px 12px;border:1px solid var(--line);border-radius:40px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:8px;height:8px;background:var(--mint);border-radius:50%;margin-right:8px;box-shadow:0 0 12px var(--mint)}.eyebrow{color:var(--mint);text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:750;margin:45px 0 8px}h1{font-size:clamp(32px,4vw,56px);letter-spacing:-.055em;line-height:1.08;margin:0}p{color:var(--muted)}button{font:inherit;color:var(--ink);background:#1a3243;border:1px solid #3a6174;padding:10px 15px;border-radius:9px;cursor:pointer}button:hover{border-color:var(--mint)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:30px 0}.card,.panel{background:linear-gradient(155deg,#132738,#0d1c2a);border:1px solid var(--line);border-radius:15px}.card{padding:20px}.label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}.value{display:block;font-size:clamp(27px,3vw,40px);font-weight:760;margin:11px 0 3px;letter-spacing:-.04em}.hint{font-size:12px;color:var(--muted)}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:16px}.panel{padding:22px;min-width:0}h2{font-size:19px;margin:0 0 5px}h3{font-size:14px;margin:0 0 12px;color:var(--muted)}.wide{grid-column:1/-1}.chart{min-height:235px;display:flex;align-items:end;gap:12px;padding-top:20px;border-bottom:1px solid var(--line)}.barwrap{flex:1;min-width:22px;display:flex;flex-direction:column;align-items:center;justify-content:end;height:230px;gap:5px}.bar{width:min(100%,55px);min-height:3px;border-radius:6px 6px 0 0;background:linear-gradient(var(--mint),#328ba5)}.barlabel{font-size:11px;color:var(--muted);white-space:nowrap}.legend{color:var(--muted);font-size:12px;margin-top:12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:15px 9px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--muted);font-size:12px;font-weight:700}td:first-child,th:first-child{text-align:left}td:first-child{font-weight:700}.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:21px}.stage{background:#172e40;border:1px solid #31556a;border-radius:9px;padding:13px 15px;min-width:110px}.stage b{display:block;font-size:18px;margin-top:4px}.arrow{color:var(--mint)}.check{color:var(--mint)}.foot{margin-top:20px;font-size:12px;color:var(--muted)}.warning{color:var(--amber)}@media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.wide{grid-column:auto}}@media(max-width:480px){main{padding:18px 14px 45px}.stats{gap:9px}.card{padding:14px}.value{font-size:27px}.panel{padding:17px}}
+
+#case{margin-top:18px;border-top:3px solid var(--amber)}
+#case h2{font-size:clamp(22px,3vw,32px);letter-spacing:-.04em}
+#case button{padding:7px 13px;font-size:14px}
+#case button[aria-pressed=true]{background:var(--mint);color:#081928}
+#series{display:flex;gap:1.5%;height:175px;margin:20px 0 10px;align-items:end}
+.bucket{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.bucket div{background:#4b9ab4;border-radius:5px 5px 0 0;margin:4px auto;width:90%}
+.bucket.hot div{background:var(--amber)}
+.bucket.hot{color:var(--amber)}
+#result{color:var(--ink);font-size:18px;line-height:1.5}
+summary{cursor:pointer;color:var(--mint)}
+#case .label{color:var(--amber)}
+.chart{overflow:auto}.barwrap{min-width:72px}
+@media(max-width:600px){.bucket{font-size:10px}#series{gap:0}.stage{min-width:92px}}
 </style>
-<small>RIDE OPERATIONS / ALL TIME</small>
-<h1 id="title">Loading rides…</h1>
-<section><table><thead><tr><th>City<th>Requests<th>Fare (₹)<th>Cancelled<th>Avg min</thead><tbody></tbody></table></section>
-<p id="stamp"></p>
+</head>
+<body><main>
+<header><div class="brand"><span class="logo">R</span> RIDE LAKEHOUSE</div><div class="pill"><span class="dot"></span><span id="health">Loading published data</span></div></header>
+
+<section id="case" class="panel">
+<p class="label">Incident investigation &nbsp; / &nbsp; Synthetic replay · 12 hours</p>
+<div class="heading"><h2>Where did cancellations spike?</h2><div id="controls"></div></div>
+<p id="result"></p>
+<div id="series"></div>
+<div class="foot"><span id="range"></span><span>Hourly cancellation rate · UTC · Amber marks a rise of ≥20 percentage points</span></div>
+<p id="action"></p>
+<details><summary>Trace the evidence through Kafka, Delta and dbt</summary>
+<p id="audit"></p><p id="math"></p>
+<p>Each ride has one final outcome. The event contract has no driver availability, pickup ETA or cancellation reason. Those fields would help test possible causes.</p></details>
+</section>
+<script id="case-data" type="application/json">{"updated": "2026-12-28T19:56:42.773890+00:00", "cities": [{"city": "Delhi", "demand": 1200, "cancellations": 240, "revenue_cents": 8160000, "trip_minutes": 24000, "cancellation_pct": 20.0, "avg_minutes": 25.0}, {"city": "Mumbai", "demand": 1200, "cancellations": 320, "revenue_cents": 7428000, "trip_minutes": 20960, "cancellation_pct": 26.67, "avg_minutes": 23.82}, {"city": "Pune", "demand": 1200, "cancellations": 240, "revenue_cents": 8220000, "trip_minutes": 25200, "cancellation_pct": 20.0, "avg_minutes": 26.25}], "demand": 3600, "hourly": [{"city": "Delhi", "hour_utc": "2026-12-28 08:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 08:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 08:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 09:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 09:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 09:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 10:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 10:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 10:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 11:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 11:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 11:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 12:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 12:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 12:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 13:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 13:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 13:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 14:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 14:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 14:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 15:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 15:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 15:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 16:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 16:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 16:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 17:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 17:00:00", "demand": 100, "revenue_cents": 675000, "cancellations": 20}, {"city": "Pune", "hour_utc": "2026-12-28 17:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 18:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 18:00:00", "demand": 100, "revenue_cents": 339000, "cancellations": 60}, {"city": "Pune", "hour_utc": "2026-12-28 18:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}, {"city": "Delhi", "hour_utc": "2026-12-28 19:00:00", "demand": 100, "revenue_cents": 680000, "cancellations": 20}, {"city": "Mumbai", "hour_utc": "2026-12-28 19:00:00", "demand": 100, "revenue_cents": 339000, "cancellations": 60}, {"city": "Pune", "hour_utc": "2026-12-28 19:00:00", "demand": 100, "revenue_cents": 685000, "cancellations": 20}], "pipeline": {"bronze": 3640, "silver": 3600, "quarantine": 10, "gold": 36, "checkpointed": true}}</script>
 <script>
-async function update(){
- try{
- const response=await fetch('/api/rides')
- const report=await response.json()
- document.querySelector('h1').textContent=report.demand+' ride requests'
- const body=document.querySelector('tbody')
- body.replaceChildren()
- for(const c of report.cities){
- const row=body.insertRow()
- for(const v of [c.city,c.demand,(c.revenue_cents/100).toFixed(2),c.cancellation_pct+'%',c.avg_minutes??'—'])row.insertCell().textContent=v
+const replay=JSON.parse(document.querySelector('#case-data').textContent)
+const sum=(rows,k)=>rows.reduce((a,r)=>a+r[k],0)
+function investigate(city){
+ const rows=replay.hourly.filter(r=>r.city===city)
+ const prior=rows.slice(0,-2), recent=rows.slice(-2)
+ const rate=xs=>100*sum(xs,'cancellations')/sum(xs,'demand')
+ const base=rate(prior), current=rate(recent), delta=current-base
+ const excess=Math.round(sum(recent,'demand')*delta/100)
+ document.querySelectorAll('#controls button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===city))
+ document.querySelector('#result').textContent=city+'  ·  '+base+'% baseline → '+current+'% in the last two hours. '+excess+' excess cancellations at the observed volume.'
+ document.querySelector('#action').textContent=delta>=20?'Investigate '+city+' first. Compare the other cities, then check driver supply and pickup delays. The cause is still unknown.':'No alert for '+city+'. Compare the same hours in another city.'
+ const series=document.querySelector('#series')
+ series.replaceChildren()
+ for(const r of rows){
+ const bucket=document.createElement('div'), bar=document.createElement('div')
+ const pct=rate([r])
+ bucket.className='bucket'+(pct-base>=20?' hot':'')
+ bar.style.height=pct*1.7+'px'
+ bucket.title=r.hour_utc+' UTC · '+r.cancellations+' of '+r.demand
+ bucket.append(pct+'%',bar,r.hour_utc.slice(11,13))
+ series.append(bucket)
  }
- document.querySelector('p').textContent='Completed trips only for duration · Updated '+new Date(report.updated).toLocaleString()
- }catch{document.querySelector('p').textContent='Refresh failed · Values may be stale'}
+ document.querySelector('#range').textContent=rows[0].hour_utc.slice(0,13)+'h – '+rows.at(-1).hour_utc.slice(0,13)+'h'
+ const p=replay.pipeline
+ document.querySelector('#audit').textContent=p.bronze+' Bronze events − '+p.quarantine+' invalid records − '+(p.bronze-p.silver-p.quarantine)+' duplicates = '+p.silver+' unique Silver rides → '+p.gold+' Gold city-hour groups → DuckDB hourly model.'
+ document.querySelector('#math').textContent=city+' baseline (first ten hours) = '+sum(prior,'cancellations')+' / '+sum(prior,'demand')+'. Last two hours = '+sum(recent,'cancellations')+' / '+sum(recent,'demand')+'. Excess = observed cancellations minus expected cancellations at the baseline rate.'
 }
-update();setInterval(update,10000)
-</script></html>
+for(const c of replay.cities){
+ const b=document.createElement('button')
+ b.textContent=c.city
+ b.onclick=()=>investigate(c.city)
+ document.querySelector('#controls').append(b)
+}
+investigate('Mumbai')
+</script>
+<div class="heading"><div><div class="eyebrow">Separate operational snapshot · synthetic rides</div><h1>Ride operations</h1><p>Kafka → Spark → Delta → dbt → DuckDB → API</p></div><button id="refresh">Refresh snapshot ↻</button></div>
+<div class="stats"><div class="card"><span class="label">Ride requests</span><strong class="value" id="demand">—</strong><span class="hint">Completed + cancelled</span></div><div class="card"><span class="label">Fare revenue</span><strong class="value" id="revenue">—</strong><span class="hint">Completed rides · INR</span></div><div class="card"><span class="label">Cancellation rate</span><strong class="value" id="cancel">—</strong><span class="hint" id="cancelCount">Of all requests</span></div><div class="card"><span class="label">Average trip</span><strong class="value" id="duration">—</strong><span class="hint">Completed rides · minutes</span></div></div>
+<div class="grid"><div class="panel"><h2>Demand by event hour</h2><p>Bookings across all cities, grouped in UTC</p><div id="chart" class="chart"></div><div class="legend">Each bar is one hour with recorded events. A batch generator may produce one bar.</div></div><div class="panel"><h2>City comparison</h2><p>Validated, deduplicated bookings</p><div class="tablewrap"><table><thead><tr><th>City</th><th>Requests</th><th>Fare ₹</th><th>Cancelled</th><th>Avg min</th></tr></thead><tbody id="cities"></tbody></table></div></div><div class="panel wide"><h2>Data pipeline</h2><p>Record counts from the latest processing run. Quarantine holds invalid Bronze records.</p><div class="flow" id="flow"></div></div></div>
+<div class="foot"><span id="stamp">Waiting for published snapshot</span><span>Refreshes every 10 seconds · Data is synthetic · <a href="/api/rides" style="color:var(--mint)">View JSON</a></span></div>
+</main><script>
+const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
+const put=(id,value)=>document.getElementById(id).textContent=value;
+async function update(){try{const response=await fetch('/api/rides',{cache:'no-store'});if(!response.ok)throw Error('Snapshot unavailable');const data=await response.json();const cities=data.cities||[];const completed=data.demand-cities.reduce((n,c)=>n+c.cancellations,0);const cancelled=data.demand-completed;const revenue=cities.reduce((n,c)=>n+c.revenue_cents,0);const minutes=cities.reduce((n,c)=>n+c.trip_minutes,0);put('demand',data.demand.toLocaleString());put('revenue',money.format(revenue/100));put('cancel',data.demand?(100*cancelled/data.demand).toFixed(1)+'%':'—');put('cancelCount',cancelled+' cancelled requests');put('duration',completed?(minutes/completed).toFixed(1)+' min':'—');put('health','Published snapshot available');put('stamp','Published '+new Date(data.updated).toLocaleString()+' · '+Math.round((Date.now()-Date.parse(data.updated))/60000)+' min ago');const body=document.getElementById('cities');body.replaceChildren();for(const c of cities){const tr=body.insertRow();for(const val of [c.city,c.demand,money.format(c.revenue_cents/100),c.cancellation_pct+'%',c.avg_minutes??'—'])tr.insertCell().textContent=val;}const byHour=new Map();for(const h of data.hourly||[])byHour.set(h.hour_utc,(byHour.get(h.hour_utc)||0)+h.demand);const entries=[...byHour].slice(-12);const chart=document.getElementById('chart');chart.replaceChildren();const max=Math.max(1,...entries.map(x=>x[1]));for(const [hour,count] of entries){const wrap=document.createElement('div');wrap.className='barwrap';const number=document.createElement('strong');number.textContent=count;const bar=document.createElement('div');bar.className='bar';bar.style.height=(20+140*count/max)+'px';bar.title=hour+' UTC · '+count+' requests';const label=document.createElement('span');label.className='barlabel';label.textContent=hour.slice(5,16);wrap.append(number,bar,label);chart.append(wrap)}if(!entries.length)chart.textContent='Hourly series will appear after the next refresh.';const flow=document.getElementById('flow');flow.replaceChildren();const p=data.pipeline||{};for(const [name,key] of [['Bronze','bronze'],['Silver','silver'],['Gold groups','gold'],['Warehouse rides','demand'],['Rejected','quarantine']]){const stage=document.createElement('div');stage.className='stage';stage.innerHTML='<span class="label"></span><b></b>';stage.querySelector('span').textContent=name;stage.querySelector('b').textContent=(key==='demand'?data.demand:p[key])??'—';flow.append(stage);if(name!=='Warehouse rides' && name!=='Rejected'){const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='→';flow.append(arrow)}}}catch(error){put('health','Snapshot unavailable');put('stamp',error.message)}}document.getElementById('refresh').onclick=update;update();setInterval(update,10000);
+</script></body></html>

@@ -11,7 +11,11 @@ with sync_playwright() as playwright:
         page.goto("http://127.0.0.1:8080")
         page.locator("tbody tr").first.wait_for()
         assert page.locator("tbody tr").count() == 3
-        assert "ride requests" in page.locator("h1").inner_text()
+        assert "80 excess" in page.locator("#result").inner_text()
+        assert page.locator(".hot").count() == 2
+        page.get_by_role("button", name="Delhi").click()
+        assert "0 excess" in page.locator("#result").inner_text()
+        assert page.locator(".hot").count() == 0
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         print(width, page.locator("tbody").inner_text())
     browser.close()

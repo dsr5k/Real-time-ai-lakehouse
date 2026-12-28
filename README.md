@@ -2,9 +2,19 @@
 
 A local ride analytics pipeline with a real Kafka broker, Spark Structured Streaming, Delta Lake, dbt and DuckDB. A single command publishes synthetic bookings and checks the results through HTTP and Model Context Protocol (MCP). No API key or cloud account is required.
 
+## Can you tell a cancellation spike from duplicate data?
+
+Open the dashboard and switch between Mumbai, Delhi and Pune. The incident panel replays a verified synthetic dataset. The operations panel below reads the current API independently.
+
+![Interactive investigation showing the Mumbai cancellation spike](docs/incident.png)
+
+Mumbai recorded 120 cancellations in 200 bookings over the final two hours. At its earlier 20% rate, we would expect 40. Both comparison cities stayed at 20%. The evidence supports investigating Mumbai first. Determining why requires additional signals such as pickup delays or driver availability.
+
+Expand **Trace the evidence** to reconcile 3,640 incoming records with 3,600 unique rides. Run `make incident` to regenerate the example in a fresh Kafka topic and lake directory. This updates the embedded case in serving/dashboards/index.html from template.html after checking every hourly bucket. The 20 percentage point alert threshold is an illustrative rule. The replay represents twelve hours of event time sent in a single batch.
+
 ## Quick start
 
-Use Linux with Docker Engine and Compose v2, uv, Java 21, GNU Make, Bash, curl and sha1sum. Allow network access to Docker Hub, PyPI and Maven Central on first run. The tested host has two CPU cores and an 8 GiB memory limit. Leave several GiB free for the Spark build and package caches. Run from the checkout on branch **interview**.
+Use Linux with Docker Engine and Compose v2, uv, Java 21, GNU Make, Bash, curl and sha1sum. Allow network access to Docker Hub, PyPI and Maven Central on first run. The tested host has two CPU cores and an 8 GiB memory limit. Leave several GiB free for the Spark build and package caches. Run from the checkout on branch **main**.
 
 ```bash
 make demo

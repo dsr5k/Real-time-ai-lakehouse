@@ -1,5 +1,11 @@
 # Interview walkthrough
 
+## Start with the incident
+
+Open the dashboard on Mumbai. Ask the interviewer whether repeated events could explain the apparent spike. Expand the evidence and reconcile the raw and unique counts. Compare the two other cities over the same hours. Explain that a 40 percentage point increase across 200 requests corresponds to 80 excess cancellations relative to baseline. It does not establish lost revenue or causality.
+
+The case uses a deterministic threshold and a fixed synthetic replay. Kafka and Spark processed the events, then dbt produced the hourly inputs. The browser computes the comparison. The separate AI assistant answers all-time snapshot questions. A next step is to expose the same hourly evidence through a scoped read-only tool.
+
 ## The first ninety seconds
 
 “I built a ride-booking pipeline to answer three questions. How many requests did each city receive, how much did completed trips earn, and what fraction cancelled? The contract records one final outcome per booking. Kafka buffers those outcomes. Spark persists the original payload and source position in Delta, isolates invalid records, and chooses one valid record per ride. I aggregate by city and UTC hour, then use dbt and DuckDB to build tested city metrics. Both the dashboard and the assistant read the same published snapshot. I can demonstrate a duplicate, a bad fare and a checkpoint restart in one run.”

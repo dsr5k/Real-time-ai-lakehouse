@@ -31,3 +31,10 @@ test: setup
 .PHONY: live
 live: start
 	python -m streaming.spark.live
+
+.PHONY: incident
+incident: start
+	TOPIC=incident-$(CASE) python -m scripts.incident
+	TOPIC=incident-$(CASE) LAKE=$(CURDIR)/data/incident-$(CASE) $(MAKE) refresh
+	LAKE=$(CURDIR)/data/incident-$(CASE) python -m scripts.case_report
+CASE := $(shell date +%s)

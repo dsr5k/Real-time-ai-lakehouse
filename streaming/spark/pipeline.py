@@ -117,6 +117,11 @@ def rebuild(spark):
     )
     save(gold, "gold")
     read("gold").write.mode("overwrite").parquet(str(ROOT / "export"))
+    counts = {
+        name: read(name).count() for name in ("bronze", "silver", "quarantine", "gold")
+    }
+    counts["checkpointed"] = (ROOT / "checkpoint" / "commits").exists()
+    (ROOT / "operations.json").write_text(json.dumps(counts))
 
 
 if __name__ == "__main__":
