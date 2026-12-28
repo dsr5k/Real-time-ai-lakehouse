@@ -60,3 +60,4 @@ temp/
 .jars/
 .user.yml
 artifacts/
+observability/prometheus.yml

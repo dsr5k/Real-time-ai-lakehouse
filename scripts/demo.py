@@ -1,3 +1,4 @@
+import os
 import uuid
 from ingestion.producers.rides import events, publish
 from streaming.spark.pipeline import session, refresh, ROOT
@@ -21,7 +22,7 @@ def run():
         if counts != [32, 30, 1]:
             raise RuntimeError(counts)
         print("Verified bronze, silver, quarantine", counts)
-        if __import__("os").getenv("REPLAY") == "1":
+        if os.getenv("REPLAY") == "1":
             before = spark.read.format("delta").load(str(ROOT / "bronze")).count()
             refresh(spark)
             after = spark.read.format("delta").load(str(ROOT / "bronze")).count()

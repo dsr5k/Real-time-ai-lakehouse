@@ -14,10 +14,14 @@ def events(prefix, count=30):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for i in range(count):
         cancelled = i % 5 == 0
-        yield dict(ride_id=f"{prefix}-{i}", city=["Delhi","Mumbai","Pune"][i%3],
-                   event_time=now, status="cancelled" if cancelled else "completed",
-                   fare_cents=0 if cancelled else 1000+50*i,
-                   duration_min=0 if cancelled else 10+i%30)
+        yield dict(
+            ride_id=f"{prefix}-{i}",
+            city=["Delhi", "Mumbai", "Pune"][i % 3],
+            event_time=now,
+            status="cancelled" if cancelled else "completed",
+            fare_cents=0 if cancelled else 1000 + 50 * i,
+            duration_min=0 if cancelled else 10 + i % 30,
+        )
 
 
 def publish(rows):
@@ -27,9 +31,11 @@ def publish(rows):
         admin.create_topics([NewTopic(TOPIC, 2, 1)])[TOPIC].result(timeout=20)
     producer = Producer({**config, "enable.idempotence": True})
     errors = []
+
     def delivered(err, msg):
         if err:
             errors.append(err)
+
     for row in rows:
         producer.produce(TOPIC, json.dumps(row), key=row["ride_id"], callback=delivered)
     if producer.flush(30) or errors:

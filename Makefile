@@ -16,6 +16,8 @@ demo: start
 	python -m scripts.demo
 	$(MAKE) analytics
 	python -m tests.integration.smoke
+	python -m data_quality.check_demo
+	python -m tests.integration.mcp_check
 refresh:
 	python -m streaming.spark.pipeline
 	$(MAKE) analytics
