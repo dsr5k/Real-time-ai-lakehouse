@@ -16,6 +16,24 @@ def wait_for(expected):
     raise AssertionError("Alert transition missing")
 import subprocess
 wait_for(False)
+
+def snapshot():
+    return json.load(urllib.request.urlopen("http://localhost:8090/api/rides", timeout=5))
+
+before = snapshot()
+start = time.monotonic()
+subprocess.run(["docker", "compose", "exec", "-T", "consumer", "python", "-m", "ingestion.producers.rides"], check=True)
+while time.monotonic() - start < 240:
+    after = snapshot()
+    if after["demand"] == before["demand"] + 30:
+        def fare(report):
+            return sum(city["revenue_cents"] for city in report["cities"])
+        assert fare(after) - fare(before) == 42000
+        print("Additional batch published in seconds", time.monotonic() - start, flush=True)
+        break
+    time.sleep(2)
+else:
+    raise AssertionError("No second live publication within 240 seconds")
 subprocess.run(["docker","compose","stop","consumer"],check=True)
 try:
     wait_for(True)

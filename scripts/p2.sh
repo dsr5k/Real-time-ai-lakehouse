@@ -15,5 +15,6 @@ coverage run -m warehouse.publish
 coverage run -m tests.integration.smoke
 coverage run -m data_quality.check_demo
 coverage run -m tests.integration.mcp_check
+TOPIC="$TOPIC-load" LAKE="$LAKE/load" ROWS=120 coverage run -m bench.load
 coverage combine --keep "$LAKE"
 coverage report

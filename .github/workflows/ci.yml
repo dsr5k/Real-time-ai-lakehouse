@@ -20,6 +20,11 @@ jobs:
       - run: uv pip install -r requirements-dev.txt
       - run: make p2-gate
       - run: make faults
+      - run: .venv/bin/python -m tests.integration.native
+        env:
+          SPARK_LOCAL_IP: 127.0.0.1
+      - run: make p0-gate
+      - run: make p1-gate
       - run: docker compose -p ridesdemo logs --tail=50
         if: failure()
 

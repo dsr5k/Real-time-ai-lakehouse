@@ -106,16 +106,19 @@ def rebuild(spark: SparkSession) -> None:
         .option("versionAsOf", version)
         .load(str(ROOT / "bronze"))
     )
-    expected = winners(candidates(classify(bronze)))
+    expected = winners(candidates(classify(bronze))).persist()
     actual = read("silver")
 
     def compare(left: DataFrame, right: DataFrame) -> None:
         if not left.exceptAll(right).union(right.exceptAll(left)).isEmpty():
             raise RuntimeError("Source reconciliation failed")
 
-    compare(expected.select("ride_id", "version"), actual.select("ride_id", "version"))
-    expected_gold = totals(expected)
-    compare(expected_gold, read("gold").select(*expected_gold.columns))
+    try:
+        compare(expected, actual.select(*expected.columns))
+        expected_gold = totals(expected)
+        compare(expected_gold, read("gold").select(*expected_gold.columns))
+    finally:
+        expected.unpersist()
     read("gold").write.mode("overwrite").parquet(str(ROOT / "export"))
     counts = {name: read(name).count() for name in ("bronze", "quarantine", "gold")}
     silver_stats = (

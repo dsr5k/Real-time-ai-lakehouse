@@ -16,6 +16,13 @@ def classify(frame: DataFrame) -> DataFrame:
     allowed = F.array(*[F.lit(field.split()[0]) for field in FIELDS.split(", ")])
     reasons = (
         F.when(names.isNull(), "invalid JSON")
+        .when(F.size(names) != F.size(F.array_distinct(names)), "duplicate property")
+        .when(
+            F.expr(
+                "schema_of_variant(variant_get(try_parse_json(raw), '$.ride_id', 'variant')) <> 'STRING'"
+            ),
+            "ride_id: type",
+        )
         .when(F.size(F.array_except(names, allowed)) > 0, "additionalProperties")
         .when(
             F.expr(
