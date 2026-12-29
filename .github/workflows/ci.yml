@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: bash scripts/stack-gate.sh
       - if: failure()
-        run: docker compose -f docker-compose.yml -f compose.stack.yml logs --tail=50
+        run: docker compose -p ridesdemo -f docker-compose.yml -f compose.stack.yml logs --tail=50
   scan:
     runs-on: ubuntu-latest
     steps:

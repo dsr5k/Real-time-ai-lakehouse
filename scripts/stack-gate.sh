@@ -1,7 +1,8 @@
 #!/bin/bash
 set -eu
 export COMPOSE_FILE=docker-compose.yml:compose.stack.yml
-docker compose up --build -d --wait --wait-timeout 720
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-ridesdemo}"
+make stack
 curl -fsS http://localhost:8090/health >/dev/null
 python - <<'PY'
 import json, time, urllib.request
