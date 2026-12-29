@@ -60,7 +60,7 @@ p1-gate: start
 
 .PHONY: types
 types:
-	mypy --strict ai config data_quality ingestion orchestration scripts serving streaming warehouse
+	mypy --strict ai config data_quality ingestion orchestration scripts serving streaming warehouse bench
 
 .PHONY: faults
 faults: start
