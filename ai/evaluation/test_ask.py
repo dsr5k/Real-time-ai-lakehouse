@@ -1,7 +1,8 @@
+import pytest
 from ai.agents import ask
 
 
-def test_grounding(monkeypatch):
+def test_grounding(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         ask,
         "snapshot",

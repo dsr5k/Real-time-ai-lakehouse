@@ -1,0 +1,6 @@
+[run]
+source = ai,config,data_quality,ingestion,orchestration,scripts,serving,streaming,warehouse
+parallel = true
+[report]
+show_missing = true
+fail_under = 80

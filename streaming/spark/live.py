@@ -1,12 +1,17 @@
 """Follow local Bronze commits while Spark continues to consume Kafka."""
 
+from pyspark.sql import SparkSession
+
 import os
 import subprocess
+import json
+import time
 from streaming.spark.pipeline import ROOT, ingest, rebuild, session
 
 
-def follow(spark):
+def follow(spark: SparkSession) -> None:
     query = ingest(spark, live=True)
+    backoff = 1
     previous = None
     try:
         while not query.awaitTermination(5):
@@ -15,8 +20,25 @@ def follow(spark):
             )
             if latest is None or latest == previous:
                 continue
-            rebuild(spark)
-            subprocess.run(["make", "analytics"], check=True)
+            try:
+                rebuild(spark)
+                subprocess.run(["make", "analytics"], check=True)
+            except Exception as error:
+                print(
+                    json.dumps(
+                        {
+                            "run_id": ROOT.name,
+                            "batch_id": latest.stem,
+                            "error": type(error).__name__,
+                            "retry_seconds": backoff,
+                        }
+                    ),
+                    flush=True,
+                )
+                time.sleep(backoff)
+                backoff = min(60, backoff * 2)
+                continue
+            backoff = 1
             previous = latest
             if os.getenv("LIVE_ONCE") == "1":
                 break

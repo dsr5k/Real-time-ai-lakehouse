@@ -16,7 +16,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: astral-sh/setup-uv@v6
-      - run: make test
-      - run: REPLAY=1 make demo
+      - run: make setup
+      - run: uv pip install -r requirements-dev.txt
+      - run: make p2-gate
+      - run: make faults
       - run: docker compose -p ridesdemo logs --tail=50
         if: failure()

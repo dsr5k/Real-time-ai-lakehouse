@@ -2,6 +2,8 @@
 
 Uses the configured topic and leaves its data in place. Run with other producers idle.
 """
+
+from typing import Any
 import json
 import time
 import uuid
@@ -11,17 +13,23 @@ from ingestion.producers.rides import BROKER, TOPIC, events, publish
 from streaming.spark.pipeline import validate
 
 
-def read_range(start, end):
-    consumer = Consumer({
-        "bootstrap.servers": BROKER,
-        "group.id": f"verify-{uuid.uuid4().hex}",
-        "enable.auto.commit": False,
-        "auto.offset.reset": "earliest",
-    })
+def read_range(
+    start: dict[int, int], end: dict[int, int]
+) -> list[tuple[int, int, bytes, bytes]]:
+    consumer = Consumer(
+        {
+            "bootstrap.servers": BROKER,
+            "group.id": f"verify-{uuid.uuid4().hex}",
+            "enable.auto.commit": False,
+            "auto.offset.reset": "earliest",
+        }
+    )
     try:
-        consumer.assign([TopicPartition(TOPIC, p, offset) for p, offset in start.items()])
+        consumer.assign(
+            [TopicPartition(TOPIC, p, offset) for p, offset in start.items()]
+        )
         expected = sum(end[p] - start[p] for p in start)
-        records = []
+        records: list[tuple[int, int, bytes, bytes]] = []
         deadline = time.monotonic() + 30
         while len(records) < expected and time.monotonic() < deadline:
             message = consumer.poll(1)
@@ -31,7 +39,9 @@ def read_range(start, end):
                 raise RuntimeError(str(message.error()))
             if message.offset() >= end[message.partition()]:
                 continue
-            records.append((message.partition(), message.offset(), message.key(), message.value()))
+            records.append(
+                (message.partition(), message.offset(), message.key(), message.value())
+            )
         if len(records) != expected:
             raise TimeoutError(f"Read {len(records)} of {expected} expected records")
         return sorted(records)
@@ -39,14 +49,19 @@ def read_range(start, end):
         consumer.close()
 
 
-def watermarks(consumer, partitions):
-    return {p: consumer.get_watermark_offsets(TopicPartition(TOPIC, p), timeout=10)[1] for p in partitions}
+def watermarks(consumer: Any, partitions: list[int]) -> dict[int, int]:
+    return {
+        p: consumer.get_watermark_offsets(TopicPartition(TOPIC, p), timeout=10)[1]
+        for p in partitions
+    }
 
 
-def main():
+def main() -> None:
     # Create the configured topic if needed without producing a record.
     publish([])
-    consumer = Consumer({"bootstrap.servers": BROKER, "group.id": f"offsets-{uuid.uuid4().hex}"})
+    consumer = Consumer(
+        {"bootstrap.servers": BROKER, "group.id": f"offsets-{uuid.uuid4().hex}"}
+    )
     try:
         metadata = consumer.list_topics(TOPIC, timeout=10).topics[TOPIC]
         if metadata.error:
@@ -61,7 +76,9 @@ def main():
     first = read_range(start, end)
     second = read_range(start, end)
     if first != second or len(first) != len(rows):
-        raise AssertionError("Replay or count mismatch; ensure other producers are idle")
+        raise AssertionError(
+            "Replay or count mismatch; ensure other producers are idle"
+        )
     received = {}
     for partition, offset, key, raw in first:
         error = validate(raw.decode())
@@ -73,7 +90,16 @@ def main():
         received[row["ride_id"]] = row
     if received != {row["ride_id"]: row for row in rows}:
         raise AssertionError("Consumed data differs from published data")
-    print(json.dumps({"topic": TOPIC, "records": len(first), "partitions_used": sorted({r[0] for r in first}), "replay_verified": True}))
+    print(
+        json.dumps(
+            {
+                "topic": TOPIC,
+                "records": len(first),
+                "partitions_used": sorted({r[0] for r in first}),
+                "replay_verified": True,
+            }
+        )
+    )
 
 
 if __name__ == "__main__":

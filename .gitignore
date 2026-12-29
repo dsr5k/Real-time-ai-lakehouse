@@ -61,3 +61,7 @@ temp/
 .user.yml
 artifacts/
 observability/prometheus.yml
+.coverage
+.coverage.*
+.mypy_cache/
+.ruff_cache/

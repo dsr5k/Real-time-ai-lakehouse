@@ -1,3 +1,5 @@
+from pathlib import Path
+from pyspark.sql import SparkSession, DataFrame
 from delta.tables import DeltaTable
 from pyspark.sql import functions as F, Window
 
@@ -5,7 +7,7 @@ FIELDS = "ride_id string, city string, event_time string, status string, fare_ce
 KEYS = ["city", "hour_utc"]
 
 
-def classify(frame):
+def classify(frame: DataFrame) -> DataFrame:
     raw = F.col("raw")
     parsed = frame.withColumn("r", F.from_json(raw, FIELDS)).withColumn(
         "event_time", F.try_to_timestamp("r.event_time")
@@ -73,7 +75,7 @@ def classify(frame):
     return parsed.withColumn("reason", reasons)
 
 
-def candidates(checked):
+def candidates(checked: DataFrame) -> DataFrame:
     return checked.where("reason is null").select(
         "r.ride_id",
         "r.city",
@@ -89,14 +91,14 @@ def candidates(checked):
     )
 
 
-def winners(rows):
+def winners(rows: DataFrame) -> DataFrame:
     order = Window.partitionBy("ride_id").orderBy(
         F.desc("version"), "timestamp", "partition", "offset"
     )
     return rows.withColumn("rn", F.row_number().over(order)).where("rn=1").drop("rn")
 
 
-def totals(rows):
+def totals(rows: DataFrame) -> DataFrame:
     return (
         rows.where("status in ('completed','cancelled')")
         .groupBy(*KEYS)
@@ -109,8 +111,13 @@ def totals(rows):
     )
 
 
-def process(batch, number, root):
-    spark = batch.sparkSession
+def process(batch: DataFrame, number: int, root: Path) -> None:
+    import json
+
+    print(
+        json.dumps({"run_id": root.name, "batch_id": number, "stage": "merge"}),
+        flush=True,
+    )
     checked = classify(batch).persist()
     try:
         (
@@ -131,7 +138,7 @@ def process(batch, number, root):
         checked.unpersist()
 
 
-def merge(updates, root, number):
+def merge(updates: DataFrame, root: Path, number: int) -> None:
     spark = updates.sparkSession
     silver = str(root / "silver")
     gold = str(root / "gold")
@@ -147,7 +154,7 @@ def merge(updates, root, number):
     table = DeltaTable.forPath(spark, silver)
     marker = root / f"before-{number}"
     if not marker.exists():
-        marker.write_text(str(table.history(1).first().version))
+        marker.write_text(str(table.history(1).collect()[0].version))
     before = (
         spark.read.format("delta")
         .option("versionAsOf", int(marker.read_text()))
@@ -184,7 +191,7 @@ def merge(updates, root, number):
     )
 
 
-def drain(spark, root):
+def drain(spark: SparkSession, root: Path) -> None:
     source = spark.readStream.format("delta").load(str(root / "bronze"))
     (
         source.writeStream.foreachBatch(lambda frame, n: process(frame, n, root))
@@ -195,7 +202,7 @@ def drain(spark, root):
     )
 
 
-def lifecycle(spark, root):
+def lifecycle(spark: SparkSession, root: Path) -> None:
     """Finalized event counts. Silver accepts even events evicted by this watermark."""
     source = spark.readStream.format("delta").load(str(root / "bronze"))
     states = (

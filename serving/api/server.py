@@ -1,3 +1,4 @@
+from typing import Any
 import json
 import os
 from datetime import datetime
@@ -7,7 +8,7 @@ from pathlib import Path
 from warehouse.publish import snapshot
 
 
-def fresh(report, now):
+def fresh(report: dict[str, Any], now: float) -> bool:
     pipeline = report.get("pipeline")
     latest = pipeline.get("latest_event_us") if isinstance(pipeline, dict) else None
     if type(latest) is not int:
@@ -17,7 +18,7 @@ def fresh(report, now):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
+    def do_GET(self) -> None:
         mime = "application/json"
         try:
             report = snapshot()

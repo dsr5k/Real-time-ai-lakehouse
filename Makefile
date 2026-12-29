@@ -57,3 +57,18 @@ p1-gate: start
 	mkdir -p data
 	@set -eu; export LAKE=$$(mktemp -d "$(CURDIR)/data/p1-XXXXXXXX"); \
 	export TOPIC=$$(basename "$$LAKE"); python -m tests.integration.p1
+
+.PHONY: types
+types:
+	mypy --strict ai config data_quality ingestion orchestration scripts serving streaming warehouse
+
+.PHONY: faults
+faults: start
+	mkdir -p data
+	bash scripts/faults.sh
+
+.PHONY: p2-gate
+p2-gate: start
+	ruff check
+	$(MAKE) types
+	bash scripts/p2.sh

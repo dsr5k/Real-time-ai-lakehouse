@@ -1,12 +1,14 @@
 """Local reader compatibility checks for the ride contract."""
+
+from typing import Any
 import json
 from pathlib import Path
 from jsonschema import Draft202012Validator
 
 
-def schema(version: int) -> dict:
+def schema(version: int) -> dict[str, Any]:
     path = {1: "ride.v1.json", 2: "ride.json"}[version]
-    return json.loads(Path(__file__).with_name(path).read_text())
+    return dict(json.loads(Path(__file__).with_name(path).read_text()))
 
 
 def check() -> None:

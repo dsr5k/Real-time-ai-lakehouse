@@ -3,7 +3,7 @@
 from warehouse.publish import snapshot
 
 
-def verify():
+def verify() -> None:
     report = snapshot()
     n, remainder = divmod(report["demand"], 30)
     assert n > 0 and remainder == 0
