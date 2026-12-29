@@ -22,3 +22,17 @@ def test_retries_without_stopping_ingestion(tmp_path, monkeypatch):
     assert delays == [1, 2]
     assert run.call_count == 3
     query.stop.assert_called_once()
+
+
+def test_watermarks_retry_leader_election(monkeypatch):
+    from confluent_kafka import KafkaError, KafkaException
+    from scripts import kafka_verify
+
+    consumer = Mock()
+    consumer.get_watermark_offsets.side_effect = [
+        KafkaException(KafkaError(KafkaError.NOT_LEADER_FOR_PARTITION)),
+        (0, 12),
+    ]
+    monkeypatch.setattr(kafka_verify.time, "sleep", Mock())
+    assert kafka_verify.watermarks(consumer, [0]) == {0: 12}
+    consumer.list_topics.assert_called_once()

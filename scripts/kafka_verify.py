@@ -8,7 +8,7 @@ import json
 import time
 import uuid
 
-from confluent_kafka import Consumer, TopicPartition
+from confluent_kafka import Consumer, TopicPartition, KafkaException, KafkaError
 from ingestion.producers.rides import BROKER, TOPIC, events, publish
 from streaming.spark.pipeline import validate
 
@@ -50,10 +50,23 @@ def read_range(
 
 
 def watermarks(consumer: Any, partitions: list[int]) -> dict[int, int]:
-    return {
-        p: consumer.get_watermark_offsets(TopicPartition(TOPIC, p), timeout=10)[1]
-        for p in partitions
-    }
+    deadline = time.monotonic() + 30
+    delay = 0.25
+    while True:
+        try:
+            return {
+                p: consumer.get_watermark_offsets(TopicPartition(TOPIC, p), timeout=5)[1]
+                for p in partitions
+            }
+        except KafkaException as exc:
+            if exc.args[0].code() not in (
+                KafkaError.NOT_LEADER_FOR_PARTITION,
+                KafkaError.LEADER_NOT_AVAILABLE,
+            ) or time.monotonic() >= deadline:
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, 2)
+            consumer.list_topics(TOPIC, timeout=5)
 
 
 def main() -> None:
