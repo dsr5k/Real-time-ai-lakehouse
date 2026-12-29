@@ -49,3 +49,11 @@ p0-gate: start
 		python -m tests.integration.p0; \
 		$(MAKE) analytics; \
 		python -m tests.integration.smoke
+
+.PHONY: p1-gate
+p1-gate: start
+	python -m config.registry
+	python -m pytest -q
+	mkdir -p data
+	@set -eu; export LAKE=$$(mktemp -d "$(CURDIR)/data/p1-XXXXXXXX"); \
+	export TOPIC=$$(basename "$$LAKE"); python -m tests.integration.p1

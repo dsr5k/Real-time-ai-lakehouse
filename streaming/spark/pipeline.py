@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
-from pyspark.sql import SparkSession, functions as F, Window
+from pyspark.sql import SparkSession, functions as F
 from ingestion.producers.rides import BROKER, TOPIC
 
 ROOT = Path(os.getenv("LAKE", "data")).resolve()
@@ -50,6 +50,7 @@ def ingest(spark, live=False):
         spark.readStream.format("kafka")
         .option("kafka.bootstrap.servers", BROKER)
         .option("subscribe", TOPIC)
+        .option("maxOffsetsPerTrigger", os.getenv("MAX_OFFSETS", "100000"))
         .option("startingOffsets", "earliest")
         .load()
         .selectExpr(
@@ -79,72 +80,16 @@ def refresh(spark):
 
 
 def rebuild(spark):
+    from streaming.spark.incremental import drain
+
+    drain(spark, ROOT)
+    from streaming.spark.incremental import lifecycle
+
+    lifecycle(spark, ROOT)
+
     def read(name):
         return spark.read.format("delta").load(str(ROOT / name))
 
-    def save(frame, name):
-        frame.write.format("delta").mode("overwrite").save(str(ROOT / name))
-
-    schema = "ride_id string, city string, event_time string, status string, fare_cents long, duration_min int"
-    checked = (
-        read("bronze")
-        .withColumn("reason", F.udf(validate, "string")("raw"))
-        .withColumn("ride", F.from_json("raw", schema))
-        .withColumn("event_time", F.try_to_timestamp("ride.event_time"))
-        .withColumn(
-            "reason",
-            F.when(F.col("reason").isNotNull(), F.col("reason"))
-            .when(F.col("event_time").isNull(), "event_time: unparseable")
-            .when(
-                F.col("event_time") < F.lit("2020-01-01T00:00:00Z").cast("timestamp"),
-                "event_time: before 2020",
-            )
-            .when(F.col("timestamp").isNull(), "event_time: missing Kafka timestamp")
-            .when(
-                F.expr("event_time > timestamp + INTERVAL 5 MINUTES"),
-                "event_time: ahead of Kafka timestamp",
-            ),
-        )
-        .cache()
-    )
-    try:
-        save(
-            checked.where("reason is not null").drop("ride", "event_time"), "quarantine"
-        )
-        order = Window.partitionBy("ride_id").orderBy(
-            "timestamp", "partition", "offset"
-        )
-        clean = (
-            checked.where("reason is null")
-            .select(
-                "ride.ride_id",
-                "ride.city",
-                "event_time",
-                "ride.status",
-                "ride.fare_cents",
-                "ride.duration_min",
-                "timestamp",
-                "partition",
-                "offset",
-            )
-            .withColumn("rn", F.row_number().over(order))
-            .where("rn=1")
-            .drop("rn")
-        )
-        save(clean, "silver")
-    finally:
-        checked.unpersist()
-    gold = (
-        read("silver")
-        .groupBy("city", F.date_trunc("hour", "event_time").alias("hour_utc"))
-        .agg(
-            F.count("*").alias("demand"),
-            F.sum("fare_cents").alias("revenue_cents"),
-            F.count_if(F.col("status") == "cancelled").alias("cancellations"),
-            F.sum("duration_min").alias("trip_minutes"),
-        )
-    )
-    save(gold, "gold")
     read("gold").write.mode("overwrite").parquet(str(ROOT / "export"))
     counts = {name: read(name).count() for name in ("bronze", "quarantine", "gold")}
     silver_stats = (
