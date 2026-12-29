@@ -6,11 +6,27 @@ import os
 import subprocess
 import json
 import time
+import threading
+from streaming.spark.monitor import heartbeat
 from streaming.spark.pipeline import ROOT, ingest, rebuild, session
 
 
 def follow(spark: SparkSession) -> None:
     query = ingest(spark, live=True)
+    stop = threading.Event()
+
+    def monitor() -> None:
+        while not stop.wait(5):
+            try:
+                if query.isActive:
+                    heartbeat(query, ROOT)
+            except Exception as error:
+                print(
+                    json.dumps({"run_id": ROOT.name, "error": type(error).__name__}),
+                    flush=True,
+                )
+
+    threading.Thread(target=monitor, daemon=True).start()
     backoff = 1
     previous = None
     try:
@@ -43,6 +59,7 @@ def follow(spark: SparkSession) -> None:
             if os.getenv("LIVE_ONCE") == "1":
                 break
     finally:
+        stop.set()
         query.stop()
 
 

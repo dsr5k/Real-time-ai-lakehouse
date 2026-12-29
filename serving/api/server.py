@@ -5,7 +5,7 @@ from datetime import datetime
 from time import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from warehouse.publish import snapshot
+from warehouse.publish import ROOT, snapshot
 
 
 def fresh(report: dict[str, Any], now: float) -> bool:
@@ -32,6 +32,17 @@ class Handler(BaseHTTPRequestHandler):
             body = f"ride_demand {report['demand']}\n"
             updated = datetime.fromisoformat(report["updated"]).timestamp()
             body += f"ride_snapshot_timestamp_seconds {updated}\n"
+            info = report.get("pipeline", {})
+            if info.get("latest_event_us"):
+                body += (
+                    f"ride_latest_event_seconds {info['latest_event_us'] / 1000000}\n"
+                )
+            if info.get("bronze"):
+                body += f"ride_reject_ratio {info['quarantine'] / info['bronze']}\n"
+            consumer = ROOT / "consumer.json"
+            if consumer.exists():
+                for name, value in json.loads(consumer.read_text()).items():
+                    body += f"ride_consumer_{name} {value}\n"
             for row in report["cities"]:
                 body += f'ride_cancellations{{city="{row["city"]}"}} {row["cancellations"]}\n'
         elif self.path == "/health":

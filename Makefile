@@ -72,3 +72,7 @@ p2-gate: start
 	ruff check
 	$(MAKE) types
 	bash scripts/p2.sh
+
+.PHONY: stack
+stack:
+	docker compose -f docker-compose.yml -f compose.stack.yml up --build -d --wait --wait-timeout 720
