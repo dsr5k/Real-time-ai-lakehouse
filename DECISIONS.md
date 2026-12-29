@@ -16,3 +16,8 @@
 - Check every published build against Bronze IDs, versions and complete Gold aggregates. This adds full scans.
 - Live ingestion runs independently of the retry loop. Why cap exponential backoff at one minute?
 - Combined recovery exercises a driver kill, broker restart and dbt target failure. Separate per-fault reconciliation remains a gap.
+
+## P3
+- One Compose overlay uses an internal Kafka listener and shared lake. The dashboard stays readable during consumer restarts.
+- Check heartbeats independently of business freshness. A healthy process can still fall behind. Which metric separates broker lag from stale source events?
+- Pin base images, action commits and Python runtime hashes. OS packages still follow Debian repositories.

@@ -14,3 +14,7 @@ P0 CI passed [52480486187](https://github.com/dsr5k/Real-time-ai-lakehouse/actio
 P1 CI passed [52481664612](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52481664612).
 ## P2 — Local gates passed
 `make faults` killed the driver after Silver, restarted the broker, replayed all 30 records, injected a missing dbt target and retried. Bronze 60, Silver 30, revenue 42000 minor units. Checked final recovery across the combined sequence. `make p2-gate` passed Ruff, strict mypy (third-party missing stubs exempted), 19 tests, checkpoint replay and 413/515 covered statements. CI [52482807517](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52482807517) pending. Next P3.
+
+P2 CI passed [52483034376](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52483034376).
+## P3 — Clean runner gate passed
+[52483163392](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52483163392) passed all three jobs. The stack job ran `bash scripts/stack-gate.sh` on a clean checkout, built the image, checked HTTP, stopped the consumer, observed RideConsumerStopped firing and then clearing after restart. Scan threshold is critical. Local full build NOT RUN due to storage capacity. Next P4.
