@@ -21,7 +21,8 @@ def validate(raw):
     except (ValueError, TypeError, RecursionError):
         return "invalid JSON"
     except ValidationError as exc:
-        return str(exc.validator)
+        field = ".".join(map(str, exc.absolute_path))
+        return f"{field}: {exc.validator}" if field else str(exc.validator)
 
 
 def session():
@@ -84,23 +85,51 @@ def rebuild(spark):
     def save(frame, name):
         frame.write.format("delta").mode("overwrite").save(str(ROOT / name))
 
+    schema = "ride_id string, city string, event_time string, status string, fare_cents long, duration_min int"
     checked = (
-        read("bronze").withColumn("reason", F.udf(validate, "string")("raw")).cache()
+        read("bronze")
+        .withColumn("reason", F.udf(validate, "string")("raw"))
+        .withColumn("ride", F.from_json("raw", schema))
+        .withColumn("event_time", F.try_to_timestamp("ride.event_time"))
+        .withColumn(
+            "reason",
+            F.when(F.col("reason").isNotNull(), F.col("reason"))
+            .when(F.col("event_time").isNull(), "event_time: unparseable")
+            .when(
+                F.col("event_time") < F.lit("2020-01-01T00:00:00Z").cast("timestamp"),
+                "event_time: before 2020",
+            )
+            .when(F.col("timestamp").isNull(), "event_time: missing Kafka timestamp")
+            .when(
+                F.expr("event_time > timestamp + INTERVAL 5 MINUTES"),
+                "event_time: ahead of Kafka timestamp",
+            ),
+        )
+        .cache()
     )
     try:
-        save(checked.where("reason is not null"), "quarantine")
-        schema = "ride_id string, city string, event_time string, status string, fare_cents long, duration_min int"
+        save(
+            checked.where("reason is not null").drop("ride", "event_time"), "quarantine"
+        )
         order = Window.partitionBy("ride_id").orderBy(
             "timestamp", "partition", "offset"
         )
         clean = (
             checked.where("reason is null")
-            .select("*", F.from_json("raw", schema).alias("r"))
-            .select("r.*", "timestamp", "partition", "offset")
+            .select(
+                "ride.ride_id",
+                "ride.city",
+                "event_time",
+                "ride.status",
+                "ride.fare_cents",
+                "ride.duration_min",
+                "timestamp",
+                "partition",
+                "offset",
+            )
             .withColumn("rn", F.row_number().over(order))
             .where("rn=1")
             .drop("rn")
-            .withColumn("event_time", F.to_timestamp("event_time"))
         )
         save(clean, "silver")
     finally:
@@ -117,9 +146,17 @@ def rebuild(spark):
     )
     save(gold, "gold")
     read("gold").write.mode("overwrite").parquet(str(ROOT / "export"))
-    counts = {
-        name: read(name).count() for name in ("bronze", "silver", "quarantine", "gold")
-    }
+    counts = {name: read(name).count() for name in ("bronze", "quarantine", "gold")}
+    silver_stats = (
+        read("silver")
+        .agg(
+            F.count("*").alias("count"),
+            F.max(F.unix_micros("event_time")).alias("latest_us"),
+        )
+        .first()
+    )
+    counts["silver"] = silver_stats["count"]
+    counts["latest_event_us"] = silver_stats["latest_us"]
     counts["checkpointed"] = (ROOT / "checkpoint" / "commits").exists()
     (ROOT / "operations.json").write_text(json.dumps(counts))
 

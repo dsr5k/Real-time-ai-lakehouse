@@ -1,9 +1,19 @@
 import json
 import os
 from datetime import datetime
+from time import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from warehouse.publish import snapshot
+
+
+def fresh(report, now):
+    pipeline = report.get("pipeline")
+    latest = pipeline.get("latest_event_us") if isinstance(pipeline, dict) else None
+    if type(latest) is not int:
+        return False
+    age = now - latest / 1_000_000
+    return -300 <= age <= 900
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -23,10 +33,12 @@ class Handler(BaseHTTPRequestHandler):
             body += f"ride_snapshot_timestamp_seconds {updated}\n"
             for row in report["cities"]:
                 body += f'ride_cancellations{{city="{row["city"]}"}} {row["cancellations"]}\n'
-        elif self.path in ("/health", "/api/rides"):
-            body = json.dumps(
-                report if self.path == "/api/rides" else {"updated": report["updated"]}
-            )
+        elif self.path == "/health":
+            if not isinstance(report, dict) or not fresh(report, time()):
+                return self.send_error(503, "No fresh ride data")
+            body = json.dumps({"updated": report["updated"]})
+        elif self.path == "/api/rides":
+            body = json.dumps(report)
         else:
             return self.send_error(404)
         data = body.encode()
@@ -38,4 +50,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer((os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8080"))), Handler).serve_forever()
+    ThreadingHTTPServer(
+        (os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8080"))), Handler
+    ).serve_forever()

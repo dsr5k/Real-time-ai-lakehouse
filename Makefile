@@ -38,3 +38,14 @@ incident: start
 	TOPIC=incident-$(CASE) LAKE=$(CURDIR)/data/incident-$(CASE) $(MAKE) refresh
 	LAKE=$(CURDIR)/data/incident-$(CASE) python -m scripts.case_report
 CASE := $(shell date +%s)
+
+.PHONY: p0-gate
+p0-gate: start
+	mkdir -p "$(CURDIR)/data"
+	python -m pytest -q
+	@set -eu; \
+		export LAKE=$$(mktemp -d "$(CURDIR)/data/p0-XXXXXXXX"); \
+		export TOPIC=$$(basename "$$LAKE"); \
+		python -m tests.integration.p0; \
+		$(MAKE) analytics; \
+		python -m tests.integration.smoke

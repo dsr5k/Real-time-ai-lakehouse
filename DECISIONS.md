@@ -1,0 +1,7 @@
+# Decisions
+
+## P0 correctness
+- Require complete ASCII ride IDs and uppercase UTC event times. Use Spark's ANSI-safe parser before Silver and preserve the reason in quarantine.
+- Accept events from 2020 onward and at most five minutes ahead of their Kafka record timestamp. This keeps range decisions stable on replay. Kafka CreateTime assumes a trusted producer clock.
+- Base health on the newest accepted event, with a 15-minute freshness window and five minutes of future skew. Old snapshots without event-time metadata return 503 until rebuilt. The read API can still serve the last published snapshot.
+- Interview question. Why can a successful rebuild leave health at 503? Republishing a snapshot changes publication time without advancing accepted event time.
