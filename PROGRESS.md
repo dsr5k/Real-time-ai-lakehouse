@@ -22,3 +22,7 @@ P2 CI passed [52483034376](https://github.com/dsr5k/Real-time-ai-lakehouse/actio
 P3 branch CI [52483807216](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52483807216) passed.
 ## P4 — Measurement gate passed
 Two million events across two independent runs. See [commands and measurements](bench/RESULTS.md). The first run used the same driver from a workspace staging file before formatting. Retained 100000 offsets per trigger. P5 AWS skipped, NOT VERIFIED. Next P6.
+
+P4 branch CI [52486784095](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52486784095) in progress when checked.
+## P6 — Presentation gate
+Verified local README paths, inspected claims against their linked implementations and measured outputs, and ran `.venv/bin/python -m tests.integration.mcp_check` after refreshing retrieval sources. The project title is Ride operations lakehouse. The existing GitHub slug remains for link continuity. Next strict review.

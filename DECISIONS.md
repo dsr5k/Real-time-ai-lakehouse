@@ -25,3 +25,7 @@
 ## P4
 - Raise the offset cap in an isolated trial to reduce file count. Measured 6 versus 23 Bronze files but lower throughput. Keep the baseline default.
 - Why do enqueue-to-publication percentiles cluster around the batch duration? The entire backlog shares a publication barrier.
+
+## P6
+- Name the project for the evaluated ride pipeline. The optional model adapter has no external quality evaluation.
+- Link measurements to raw run summaries. Why is a cold backlog drain a different latency experiment from continuous traffic?
