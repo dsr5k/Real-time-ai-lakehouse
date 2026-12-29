@@ -18,3 +18,7 @@ P1 CI passed [52481664612](https://github.com/dsr5k/Real-time-ai-lakehouse/actio
 P2 CI passed [52483034376](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52483034376).
 ## P3 — Clean runner gate passed
 [52483163392](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52483163392) passed all three jobs. The stack job ran `bash scripts/stack-gate.sh` on a clean checkout, built the image, checked HTTP, stopped the consumer, observed RideConsumerStopped firing and then clearing after restart. Scan threshold is critical. Local full build NOT RUN due to storage capacity. Next P4.
+
+P3 branch CI [52483807216](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52483807216) passed.
+## P4 — Measurement gate passed
+Two million events across two independent runs. See [commands and measurements](bench/RESULTS.md). The first run used the same driver from a workspace staging file before formatting. Retained 100000 offsets per trigger. P5 AWS skipped, NOT VERIFIED. Next P6.

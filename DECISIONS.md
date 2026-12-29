@@ -21,3 +21,7 @@
 - One Compose overlay uses an internal Kafka listener and shared lake. The dashboard stays readable during consumer restarts.
 - Check heartbeats independently of business freshness. A healthy process can still fall behind. Which metric separates broker lag from stale source events?
 - Pin base images, action commits and Python runtime hashes. OS packages still follow Debian repositories.
+
+## P4
+- Raise the offset cap in an isolated trial to reduce file count. Measured 6 versus 23 Bronze files but lower throughput. Keep the baseline default.
+- Why do enqueue-to-publication percentiles cluster around the batch duration? The entire backlog shares a publication barrier.
