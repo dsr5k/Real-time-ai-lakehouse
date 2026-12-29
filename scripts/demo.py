@@ -5,7 +5,7 @@ from streaming.spark.pipeline import session, refresh, ROOT
 from pyspark.sql import functions as F
 
 
-def run():
+def run() -> None:
     prefix = uuid.uuid4().hex
     rows = list(events(prefix))
     publish(rows + [rows[1], dict(rows[0], fare_cents=-1)])
@@ -13,7 +13,7 @@ def run():
     try:
         refresh(spark)
 
-        def count(layer):
+        def count(layer: str) -> int:
             frame = spark.read.format("delta").load(str(ROOT / layer))
             field = "ride_id" if layer == "silver" else "raw"
             return frame.where(F.col(field).contains(prefix)).count()

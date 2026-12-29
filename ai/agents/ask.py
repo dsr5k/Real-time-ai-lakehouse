@@ -1,3 +1,4 @@
+from typing import Any, Callable
 import json
 import os
 import re
@@ -9,7 +10,9 @@ from ai.retrieval.search import search
 from warehouse.publish import snapshot
 
 
-def ask(question, model=None):
+def ask(
+    question: str, model: Callable[[str, str], str] | None = None
+) -> dict[str, Any]:
     data = snapshot()
     words = set(re.findall("[a-z]+", question.lower()))
     fields = {
@@ -68,7 +71,7 @@ def ask(question, model=None):
     return context
 
 
-def chat(question, evidence):
+def chat(question: str, evidence: str) -> str:
     endpoint = os.environ["CHAT_URL"]
     if urlsplit(endpoint).scheme != "https":
         raise ValueError("HTTPS required")
@@ -90,7 +93,7 @@ def chat(question, evidence):
     )
     req.add_unredirected_header("Authorization", "Bearer " + os.environ["CHAT_KEY"])
     with urlopen(req, timeout=20) as response:
-        return json.load(response)["choices"][0]["message"]["content"]
+        return str(json.load(response)["choices"][0]["message"]["content"])
 
 
 if __name__ == "__main__":

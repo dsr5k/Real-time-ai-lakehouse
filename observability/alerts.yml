@@ -1,0 +1,9 @@
+groups:
+  - name: ingestion
+    rules:
+      - alert: RideConsumerStopped
+        expr: time() - ride_consumer_heartbeat > 45 or absent(ride_consumer_heartbeat)
+        for: 15s
+      - alert: RideDataStale
+        expr: time() - ride_latest_event_seconds > 900
+        for: 30s

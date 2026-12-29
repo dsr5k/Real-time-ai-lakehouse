@@ -38,3 +38,41 @@ incident: start
 	TOPIC=incident-$(CASE) LAKE=$(CURDIR)/data/incident-$(CASE) $(MAKE) refresh
 	LAKE=$(CURDIR)/data/incident-$(CASE) python -m scripts.case_report
 CASE := $(shell date +%s)
+
+.PHONY: p0-gate
+p0-gate: start
+	mkdir -p "$(CURDIR)/data"
+	python -m pytest -q
+	@set -eu; \
+		export LAKE=$$(mktemp -d "$(CURDIR)/data/p0-XXXXXXXX"); \
+		export TOPIC=$$(basename "$$LAKE"); \
+		python -m tests.integration.p0; \
+		$(MAKE) analytics; \
+		python -m tests.integration.smoke
+
+.PHONY: p1-gate
+p1-gate: start
+	python -m config.registry
+	python -m pytest -q
+	mkdir -p data
+	@set -eu; export LAKE=$$(mktemp -d "$(CURDIR)/data/p1-XXXXXXXX"); \
+	export TOPIC=$$(basename "$$LAKE"); python -m tests.integration.p1
+
+.PHONY: types
+types:
+	mypy --strict ai config data_quality ingestion orchestration scripts serving streaming warehouse bench
+
+.PHONY: faults
+faults: start
+	mkdir -p data
+	bash scripts/faults.sh
+
+.PHONY: p2-gate
+p2-gate: start
+	ruff check
+	$(MAKE) types
+	bash scripts/p2.sh
+
+.PHONY: stack
+stack:
+	docker compose -f docker-compose.yml -f compose.stack.yml up --build -d --wait --wait-timeout 720

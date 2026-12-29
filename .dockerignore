@@ -1,0 +1,14 @@
+.git
+.venv
+.env*
+data
+*.log
+.jars
+**/__pycache__
+**/target
+**/.terraform
+**/*.tfstate*
+**/logs
+.mypy_cache
+.ruff_cache
+artifacts

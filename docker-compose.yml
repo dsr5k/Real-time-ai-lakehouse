@@ -1,6 +1,6 @@
 services:
   volume-init:
-    image: apache/kafka:3.9.1
+    image: apache/kafka@sha256:4ceccc577f03f51f6af8dbfda55194d0d892f4fa7913ffbded567ce3895622ed
     user: "0"
     entrypoint: ["chown","1000:1000","/broker"]
     volumes: ["broker:/broker"]
@@ -8,7 +8,7 @@ services:
     depends_on:
       volume-init:
         condition: service_completed_successfully
-    image: apache/kafka:3.9.1
+    image: apache/kafka@sha256:4ceccc577f03f51f6af8dbfda55194d0d892f4fa7913ffbded567ce3895622ed
     ports: ["127.0.0.1:9092:9092"]
     environment:
       KAFKA_NODE_ID: 1

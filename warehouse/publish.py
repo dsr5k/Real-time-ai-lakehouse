@@ -1,3 +1,4 @@
+from typing import Any
 import json
 import os
 from pathlib import Path
@@ -7,11 +8,11 @@ import duckdb
 ROOT = Path(os.getenv("LAKE", "data")).resolve()
 
 
-def snapshot():
-    return json.loads((ROOT / "metrics.json").read_text())
+def snapshot() -> dict[str, Any]:
+    return dict(json.loads((ROOT / "metrics.json").read_text()))
 
 
-def publish():
+def publish() -> None:
     with duckdb.connect(str(ROOT / "rides.duckdb"), read_only=True) as db:
         query = db.execute("select * from city_metrics order by city")
         rows = [
@@ -25,7 +26,7 @@ def publish():
         ).fetchall()
         if (
             not total
-            or total != db.execute("select sum(demand) from hourly").fetchone()[0]
+            or total != db.execute("select sum(demand) from hourly").fetchall()[0][0]
         ):
             raise ValueError("Empty or inconsistent mart")
     report = dict(

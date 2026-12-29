@@ -1,9 +1,11 @@
+from pyspark.sql import DataFrame
+from pyspark.sql.streaming.query import StreamingQuery
 import json
 import os
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
-from pyspark.sql import SparkSession, functions as F, Window
+from pyspark.sql import SparkSession, functions as F
 from ingestion.producers.rides import BROKER, TOPIC
 
 ROOT = Path(os.getenv("LAKE", "data")).resolve()
@@ -12,19 +14,21 @@ contract = Draft202012Validator(
 )
 
 
-def validate(raw):
+def validate(raw: str) -> str | None:
     try:
         row = json.loads(raw)
         contract.validate(row)
-        if any(type(row[k]) != int for k in ("fare_cents", "duration_min")):
+        if any(type(row[k]) is not int for k in ("fare_cents", "duration_min")):
             return "integer encoding"
+        return None
     except (ValueError, TypeError, RecursionError):
         return "invalid JSON"
     except ValidationError as exc:
-        return str(exc.validator)
+        field = ".".join(map(str, exc.absolute_path))
+        return f"{field}: {exc.validator}" if field else str(exc.validator)
 
 
-def session():
+def session() -> SparkSession:
     return (
         SparkSession.builder.master("local[2]")
         .appName("rides")
@@ -44,27 +48,29 @@ def session():
     )
 
 
-def ingest(spark, live=False):
+def ingest(spark: SparkSession, live: bool = False) -> StreamingQuery:
     source = (
         spark.readStream.format("kafka")
         .option("kafka.bootstrap.servers", BROKER)
         .option("subscribe", TOPIC)
+        .option("maxOffsetsPerTrigger", os.getenv("MAX_OFFSETS", "100000"))
         .option("startingOffsets", "earliest")
         .load()
         .selectExpr(
             "topic", "partition", "offset", "timestamp", "CAST(value AS STRING) raw"
         )
     )
-    trigger = {"processingTime": "10 seconds"} if live else {"availableNow": True}
-    return (
-        source.writeStream.format("delta")
-        .option("checkpointLocation", str(ROOT / "checkpoint"))
-        .trigger(**trigger)
-        .start(str(ROOT / "bronze"))
+    writer = source.writeStream.format("delta").option(
+        "checkpointLocation", str(ROOT / "checkpoint")
     )
+    if live:
+        writer = writer.trigger(processingTime="10 seconds")
+    else:
+        writer = writer.trigger(availableNow=True)
+    return writer.start(str(ROOT / "bronze"))
 
 
-def refresh(spark):
+def refresh(spark: SparkSession) -> None:
     query = ingest(spark)
     query.awaitTermination()
     print(
@@ -77,49 +83,55 @@ def refresh(spark):
     rebuild(spark)
 
 
-def rebuild(spark):
-    def read(name):
+def rebuild(spark: SparkSession) -> None:
+    from streaming.spark.incremental import drain
+
+    from delta.tables import DeltaTable
+
+    source = DeltaTable.forPath(spark, str(ROOT / "bronze"))
+    version = source.history(1).collect()[0].version
+    drain(spark, ROOT)
+    from streaming.spark.incremental import lifecycle
+
+    lifecycle(spark, ROOT)
+
+    def read(name: str) -> DataFrame:
         return spark.read.format("delta").load(str(ROOT / name))
 
-    def save(frame, name):
-        frame.write.format("delta").mode("overwrite").save(str(ROOT / name))
+    from streaming.spark.incremental import candidates, classify, winners, totals
 
-    checked = (
-        read("bronze").withColumn("reason", F.udf(validate, "string")("raw")).cache()
+    # Verify against the snapshot at the beginning of this refresh.
+    bronze = (
+        spark.read.format("delta")
+        .option("versionAsOf", version)
+        .load(str(ROOT / "bronze"))
     )
+    expected = winners(candidates(classify(bronze))).persist()
+    actual = read("silver")
+
+    def compare(left: DataFrame, right: DataFrame) -> None:
+        if not left.exceptAll(right).union(right.exceptAll(left)).isEmpty():
+            raise RuntimeError("Source reconciliation failed")
+
     try:
-        save(checked.where("reason is not null"), "quarantine")
-        schema = "ride_id string, city string, event_time string, status string, fare_cents long, duration_min int"
-        order = Window.partitionBy("ride_id").orderBy(
-            "timestamp", "partition", "offset"
-        )
-        clean = (
-            checked.where("reason is null")
-            .select("*", F.from_json("raw", schema).alias("r"))
-            .select("r.*", "timestamp", "partition", "offset")
-            .withColumn("rn", F.row_number().over(order))
-            .where("rn=1")
-            .drop("rn")
-            .withColumn("event_time", F.to_timestamp("event_time"))
-        )
-        save(clean, "silver")
+        compare(expected, actual.select(*expected.columns))
+        expected_gold = totals(expected)
+        compare(expected_gold, read("gold").select(*expected_gold.columns))
     finally:
-        checked.unpersist()
-    gold = (
-        read("silver")
-        .groupBy("city", F.date_trunc("hour", "event_time").alias("hour_utc"))
-        .agg(
-            F.count("*").alias("demand"),
-            F.sum("fare_cents").alias("revenue_cents"),
-            F.count_if(F.col("status") == "cancelled").alias("cancellations"),
-            F.sum("duration_min").alias("trip_minutes"),
-        )
-    )
-    save(gold, "gold")
+        expected.unpersist()
     read("gold").write.mode("overwrite").parquet(str(ROOT / "export"))
-    counts = {
-        name: read(name).count() for name in ("bronze", "silver", "quarantine", "gold")
-    }
+    counts = {name: read(name).count() for name in ("bronze", "quarantine", "gold")}
+    silver_stats = (
+        read("silver")
+        .agg(
+            F.count("*").alias("count"),
+            F.max(F.unix_micros("event_time")).alias("latest_us"),
+        )
+        .first()
+    )
+    assert silver_stats is not None
+    counts["silver"] = silver_stats["count"]
+    counts["latest_event_us"] = silver_stats["latest_us"]
     counts["checkpointed"] = (ROOT / "checkpoint" / "commits").exists()
     (ROOT / "operations.json").write_text(json.dumps(counts))
 

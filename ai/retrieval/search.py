@@ -2,8 +2,8 @@ import re
 from pathlib import Path
 
 
-def search(question):
-    def words(text):
+def search(question: str) -> list[dict[str, str]]:
+    def words(text: str) -> set[str]:
         return set(re.findall("[a-z]{3,}", text.lower())) - {
             "what",
             "the",
