@@ -10,3 +10,7 @@
 P0 CI passed [52480486187](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52480486187).
 ## P1 — Equivalence passed
 `make p1-gate` passed on p1-arLxf5SF with 18 regression tests. Three batches, 10 records, one quarantine, two unique rides. Full Bronze replay matched incremental Silver and Gold including the emptied Delhi bucket. Mumbai 1050 minor units, Pune zero. Native P0 integration passed separately. Kafka offset check replayed 12 messages. Maintenance and corrected quarantine CLI NOT RUN. Next P2.
+
+P1 CI passed [52481664612](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52481664612).
+## P2 — Local gates passed
+`make faults` killed the driver after Silver, restarted the broker, replayed all 30 records, injected a missing dbt target and retried. Bronze 60, Silver 30, revenue 42000 minor units. Checked final recovery across the combined sequence. `make p2-gate` passed Ruff, strict mypy (third-party missing stubs exempted), 19 tests, checkpoint replay and 413/515 covered statements. CI [52482807517](https://github.com/dsr5k/Real-time-ai-lakehouse/actions/runs/52482807517) pending. Next P3.

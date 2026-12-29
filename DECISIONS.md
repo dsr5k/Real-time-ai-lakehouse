@@ -11,3 +11,8 @@
 - Partition Gold by bounded city, keep small Silver unpartitioned. Version wins, then earliest Kafka position by record time.
 - Two-hour event windows count lifecycle traffic. Late arrivals still enter authoritative Silver through Bronze.
 - Use a local versioned schema registry with limited compatibility checks. Why can a watermark discard operational state while financial history remains recoverable?
+
+## P2
+- Check every published build against Bronze IDs, versions and complete Gold aggregates. This adds full scans.
+- Live ingestion runs independently of the retry loop. Why cap exponential backoff at one minute?
+- Combined recovery exercises a driver kill, broker restart and dbt target failure. Separate per-fault reconciliation remains a gap.
